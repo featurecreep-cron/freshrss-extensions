@@ -30,6 +30,22 @@ reaches the catalog and is never offered to anyone who already has it installed.
    it up, CI re-runs, and auto-merge lands it once the checks are green.
 5. When `main` moves, the Release workflow tags and publishes release notes.
 
+### The weekly run
+
+Promote also runs on Mondays at 06:00 UTC, and opens the promotion pull request
+by itself in exactly one case: nothing under any `xExtension-*` directory
+differs between `develop` and `main`. That leaves workflow changes, action
+bumps and repository docs — nothing a user receives, no version bump, no
+release. It exists so CI changes do not sit on `develop` waiting for the next
+extension release, and so Dependabot, which diffs against `main`, stops
+proposing bumps that conflict with ones `develop` already has.
+
+Any change inside an extension, its README and `metadata.json` included, makes
+the weekly run do nothing and say so in its log. Promoting that is still step 3.
+
+A scheduled run uses the workflow file on `main`, so a change to the schedule
+or to this check takes effect only after it has been promoted.
+
 ## Why this is the only route
 
 `main` is the default branch because the FreshRSS catalog clones the default

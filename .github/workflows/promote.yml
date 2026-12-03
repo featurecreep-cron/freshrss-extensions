@@ -3,9 +3,17 @@ name: Promote
 # The only route to main: a pull request from this repository's develop branch.
 #
 # Opening that pull request is the decision to ship. develop is where changes
-# get tested, often over several passes, so nothing promotes on a timer. The
-# "Run workflow" button is a shortcut that opens the pull request; it does not
-# merge anything by itself.
+# get tested, often over several passes, and CI here is a lint, so nothing of
+# an extension's promotes on a timer. The "Run workflow" button is a shortcut
+# that opens the pull request; it does not merge anything by itself.
+#
+# The weekly run is the one exception, and it ships nothing: it opens the pull
+# request only when no path under any xExtension-* differs from main, which
+# leaves workflow changes, action bumps and repository docs. Without it those
+# sat on develop until someone promoted by hand, and Dependabot, which diffs
+# against main, kept proposing bumps that conflicted with ones develop already
+# had. A scheduled run uses the workflow file on main, so a change to this
+# schedule takes effect only once it has itself been promoted.
 #
 # Contributors never touch metadata.json, and the catalog only offers an update
 # when that version compares greater, so the bump happens here: on the
@@ -23,6 +31,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Mondays 06:00 UTC, the same slot the other repositories promote in.
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -103,10 +114,31 @@ jobs:
 
   open:
     name: Open the promotion pull request
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     steps:
+      # A person running the workflow has decided to ship; the timer has not,
+      # so it has to prove there is nothing to decide. Every later step is
+      # conditioned on this one's output being exactly 'false': if the check
+      # fails, or says nothing, the scheduled run opens nothing.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: github.event_name == 'schedule'
+        with:
+          ref: develop
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the promotion carries nothing of an extension's
+        if: github.event_name == 'schedule'
+        id: scope
+        run: python3 .github/scripts/promotion_scope.py origin/main origin/develop
+
+      - name: Leave an extension change for a person to promote
+        if: github.event_name == 'schedule' && steps.scope.outputs.extensions_touched != 'false'
+        run: echo "::notice::develop carries extension changes. Not promoting on a timer; run this workflow by hand when develop is ready."
+
       - name: Generate promoter token
+        if: github.event_name == 'workflow_dispatch' || steps.scope.outputs.extensions_touched == 'false'
         id: promoter
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
         with:
@@ -116,6 +148,7 @@ jobs:
       # Opened with the app token so the pull_request event actually fires the
       # jobs above; one opened with GITHUB_TOKEN would start nothing.
       - name: Open or reuse the pull request
+        if: github.event_name == 'workflow_dispatch' || steps.scope.outputs.extensions_touched == 'false'
         env:
           GH_TOKEN: ${{ steps.promoter.outputs.token }}
           REPO: ${{ github.repository }}
