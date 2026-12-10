@@ -27,4 +27,4 @@ Copy the `xExtension-SilentRefresh` directory into your FreshRSS `extensions/` d
 
 ## Compatibility
 
-Requires FreshRSS 1.20+.
+Requires FreshRSS 1.22+.
