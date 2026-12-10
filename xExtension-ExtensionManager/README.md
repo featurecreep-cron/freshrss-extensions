@@ -112,4 +112,4 @@ If the extensions directory is not writable, the update is queued instead and `i
 
 ## Compatibility
 
-Requires FreshRSS 1.20+.
+Requires FreshRSS 1.22+.

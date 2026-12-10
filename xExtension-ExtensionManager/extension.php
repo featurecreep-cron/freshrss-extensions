@@ -372,7 +372,10 @@ class ExtensionManagerExtension extends Minz_Extension {
         $this->registerTranslates();
 
         if (Minz_Request::isPost()) {
-            $repos = Minz_Request::param('repos', '');
+            // paramString(), not param(): upstream deprecated the untyped
+            // accessor and it prints a notice on every save (#52). Both
+            // XML-encode the value, so what gets stored is unchanged.
+            $repos = Minz_Request::paramString('repos');
             $repoList = array_values(array_filter(array_map('trim', explode("\n", $repos))));
             $this->setUserConfiguration(['repos' => $repoList]);
         }
