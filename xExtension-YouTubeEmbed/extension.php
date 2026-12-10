@@ -12,7 +12,10 @@ class YouTubeEmbedExtension extends Minz_Extension {
         $this->registerTranslates();
 
         if (Minz_Request::isPost()) {
-            $origin = trim(Minz_Request::param('origin', ''));
+            // paramString(), not param(): upstream deprecated the untyped
+            // accessor and it prints a notice on every save (#52). It trims
+            // and XML-encodes, as the old call plus trim() did.
+            $origin = Minz_Request::paramString('origin');
             $this->setUserConfiguration(['origin' => $origin]);
         }
     }

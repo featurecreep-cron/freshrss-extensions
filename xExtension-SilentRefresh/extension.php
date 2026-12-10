@@ -21,8 +21,14 @@ class SilentRefreshExtension extends Minz_Extension {
         $this->registerTranslates();
 
         if (Minz_Request::isPost()) {
-            $interval = max(1, min(60, (int) Minz_Request::param('refresh_interval', self::DEFAULT_REFRESH_INTERVAL)));
-            $titleMode = Minz_Request::param('title_mode', self::DEFAULT_TITLE_MODE);
+            // Typed accessors, not param(): upstream deprecated the untyped
+            // one and it prints a notice on every save (#52). paramInt() is 0
+            // for a missing or non-numeric value, and that falls back to the
+            // default rather than to the 1-minute floor: an unreadable value
+            // should not select the most aggressive polling there is.
+            $posted = Minz_Request::paramInt('refresh_interval');
+            $interval = $posted >= 1 ? min(60, $posted) : self::DEFAULT_REFRESH_INTERVAL;
+            $titleMode = Minz_Request::paramString('title_mode');
             if (!in_array($titleMode, ['all', 'current'], true)) {
                 $titleMode = self::DEFAULT_TITLE_MODE;
             }

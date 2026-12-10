@@ -74,6 +74,14 @@ def changed_files(base: str, head: str) -> list[str]:
     return [line for line in diff.splitlines() if line]
 
 
+def extension_paths(paths: list[str]) -> list[str]:
+    """Every path that sits inside an extension directory, exemptions included."""
+    return [
+        path for path in paths
+        if "/" in path and path.split("/", 1)[0].startswith("xExtension-")
+    ]
+
+
 def shipping_changes(paths: list[str]) -> dict[str, list[str]]:
     """Map each extension directory to the substantive files changed inside it."""
     triggered: dict[str, list[str]] = {}
