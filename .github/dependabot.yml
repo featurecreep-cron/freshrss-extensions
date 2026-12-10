@@ -4,6 +4,7 @@ updates:
   # the only ecosystem there is anything to update in. CI tooling never reaches
   # a reader's FreshRSS install, so it stays "chore(ci):" and cuts no release —
   # releases here are gated on an extension's metadata.json version increasing.
+  # Promote's weekly run carries these bumps to main without anyone asking.
   - package-ecosystem: github-actions
     directory: /
     # Everything lands on develop and reaches main only through promotion.
